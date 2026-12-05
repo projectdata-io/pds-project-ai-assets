@@ -1,0 +1,2726 @@
+{
+  "tools": [
+    {
+      "name": "open_project_plan_picker",
+      "description": "Choose a Microsoft Project file from OneDrive, Teams, or this device. The picker opens a parsing session and shares it with the agent.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://pds/mpp-picker"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "title": "Open Project Plan Picker"
+    },
+    {
+      "name": "open_project_plan_download",
+      "description": "Open the ready-session MPP delivery card as the final tool action. After a cloud save, use its file link.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://pds/mpp-downloader"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional download file name. Defaults to the session source name or ProjectPlan.mpp."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Open Project Plan Download"
+    },
+    {
+      "name": "save_project_plan",
+      "description": "Save session MPP to a chosen cloud folder. Replacing requires user confirmation, itemId, and ifMatch ETag; otherwise create only.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "driveId",
+          "fileName"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "driveId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "itemId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ifMatch": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Save Project Plan"
+    },
+    {
+      "name": "list_project_plan_picker_containers",
+      "description": "Get the caller's primary OneDrive via delegated Graph.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "title": "List Project Plan Picker Containers"
+    },
+    {
+      "name": "list_project_plan_picker_groups",
+      "description": "List joined Teams for SharePoint browsing. Bounded results may be truncated.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "title": "List Project Plan Picker Groups"
+    },
+    {
+      "name": "open_project_plan_picker_group",
+      "description": "Picker-internal action: verify Team membership and resolve its document-library drive. Do not call this directly in chat; call open_project_plan_picker to show the selector.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "groupId"
+        ],
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Open Project Plan Picker Group"
+    },
+    {
+      "name": "list_project_plan_picker_children",
+      "description": "List folders and MPP files. Pass nextPageCursor as pageCursor with the same driveId and folder cursor.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "driveId"
+        ],
+        "properties": {
+          "driveId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque folder cursor."
+          },
+          "pageCursor": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Project Plan Picker Children"
+    },
+    {
+      "name": "select_project_plan_picker_file",
+      "description": "Validate a selected MPP file and return an opaque selectionReference for the picker to create its session. Graph IDs are not included in the result.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "driveId",
+          "itemId"
+        ],
+        "properties": {
+          "driveId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "itemId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Select Project Plan Picker File"
+    },
+    {
+      "name": "create_session_from_reference",
+      "description": "Create a session from an MPP file at a downloadable HTTPS URL; avoids sending large base64 payloads.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "fileUrl"
+        ],
+        "properties": {
+          "fileUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "HTTPS URL that returns raw MPP bytes."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Optional source file name for metadata and diagnostics."
+          },
+          "subprojectSources": {
+            "type": "array",
+            "description": "Optional authoritative mappings for parser-reported subproject references that cannot be resolved by the permitted Graph-relative fallback. Collect mappings before creating the session; do not fetch or parse child projects separately.",
+            "items": {
+              "type": "object",
+              "required": [
+                "reference"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "fileUrl"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "driveId"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "itemId"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "driveId",
+                    "itemId"
+                  ],
+                  "not": {
+                    "required": [
+                      "fileUrl"
+                    ]
+                  }
+                }
+              ],
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Exact parser-reported subprojectFile value used as a logical reference, not fetch authority. Do not rewrite, normalize, or resolve this path yourself."
+                },
+                "fileUrl": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Explicit caller-authorized HTTPS source for this reference. Do not derive it from subprojectFile."
+                },
+                "driveId": {
+                  "type": "string",
+                  "description": "Microsoft Graph drive ID that authoritatively identifies the child file with itemId."
+                },
+                "itemId": {
+                  "type": "string",
+                  "description": "Microsoft Graph driveItem ID that authoritatively identifies the child file with driveId."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "resolutionOptions": {
+            "type": "object",
+            "description": "Controls bounded recursive resolution in this single session-creation call. The connector resolves children and descendants; the client should not create separate sessions for graph nodes.",
+            "properties": {
+              "maxDepth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3,
+                "description": "Maximum descendant depth resolved by the connector. Defaults to the server limit and never exceeds 3."
+              },
+              "maxProjects": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 25,
+                "description": "Maximum number of projects resolved by the connector in the root-owned graph."
+              },
+              "resolveRelativeGraphPaths": {
+                "type": "boolean",
+                "description": "For a Graph-backed root only, let the connector resolve unmapped same-drive relative paths beneath the root file's parent folder. Absolute paths, traversal, URLs, and cross-drive lookup are rejected; do not resolve those paths yourself."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Create Session From Reference"
+    },
+    {
+      "name": "create_session_from_onedrive",
+      "description": "Create a parsing session from a OneDrive or SharePoint project file using a picker reference or direct Graph IDs. Optional master-project settings support bounded resolution of authorized subprojects. Do not resolve parser-reported local or absolute paths yourself. Requires delegated Graph file-read permission.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "selectionReference": {
+            "type": "string",
+            "description": "Opaque short-lived reference returned by the project-plan picker. Provide either selectionReference alone, or both driveId and itemId, never both forms."
+          },
+          "driveId": {
+            "type": "string",
+            "description": "Microsoft Graph drive ID containing the MPP file. Required with itemId when selectionReference is not provided."
+          },
+          "itemId": {
+            "type": "string",
+            "description": "Microsoft Graph driveItem ID for the MPP file. Required with driveId when selectionReference is not provided."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Optional source file name override for metadata and diagnostics."
+          },
+          "subprojectSources": {
+            "type": "array",
+            "description": "Optional authoritative mappings for parser-reported subproject references that cannot be resolved by the permitted Graph-relative fallback. Collect mappings before creating the session; do not fetch or parse child projects separately.",
+            "items": {
+              "type": "object",
+              "required": [
+                "reference"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "fileUrl"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "driveId"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "itemId"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "driveId",
+                    "itemId"
+                  ],
+                  "not": {
+                    "required": [
+                      "fileUrl"
+                    ]
+                  }
+                }
+              ],
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Exact parser-reported subprojectFile value used as a logical reference, not fetch authority. Do not rewrite, normalize, or resolve this path yourself."
+                },
+                "fileUrl": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Explicit caller-authorized HTTPS source for this reference. Do not derive it from subprojectFile."
+                },
+                "driveId": {
+                  "type": "string",
+                  "description": "Microsoft Graph drive ID that authoritatively identifies the child file with itemId."
+                },
+                "itemId": {
+                  "type": "string",
+                  "description": "Microsoft Graph driveItem ID that authoritatively identifies the child file with driveId."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "resolutionOptions": {
+            "type": "object",
+            "description": "Controls bounded recursive resolution in this single session-creation call. The connector resolves children and descendants; the client should not create separate sessions for graph nodes.",
+            "properties": {
+              "maxDepth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3,
+                "description": "Maximum descendant depth resolved by the connector. Defaults to the server limit and never exceeds 3."
+              },
+              "maxProjects": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 25,
+                "description": "Maximum number of projects resolved by the connector in the root-owned graph."
+              },
+              "resolveRelativeGraphPaths": {
+                "type": "boolean",
+                "description": "For a Graph-backed root only, let the connector resolve unmapped same-drive relative paths beneath the root file's parent folder. Absolute paths, traversal, URLs, and cross-drive lookup are rejected; do not resolve those paths yourself."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Create Session From OneDrive"
+    },
+    {
+      "name": "init_upload",
+      "description": "Initialize a staged upload and receive a short-lived upload URL for raw MPP bytes. Use this when the agent has a local file and no public file URL.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "description": "Optional source file name for metadata and diagnostics."
+          },
+          "contentLength": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional expected byte length for early quota validation."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Init Upload"
+    },
+    {
+      "name": "create_session_from_upload",
+      "description": "Create a parsing session from a previously uploaded staged artifact. Call this after uploading bytes to uploadUrl returned by init_upload.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "uploadId"
+        ],
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "description": "Upload artifact identifier returned by init_upload."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Optional override of the source file name for metadata and diagnostics."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Create Session From Upload"
+    },
+    {
+      "name": "create_project_schedule",
+      "description": "Create and commit a schedule; use open_project_plan_download for host delivery.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "title",
+          "startDate",
+          "tasks"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "calendar": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "weekDays": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 7,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "dayIndex",
+                    "workingTimes"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "exceptions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "fromDate",
+                    "toDate",
+                    "workingTimes"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "workWeeks": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "fromDate",
+                    "toDate",
+                    "weekDays"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {
+              "type": "object",
+              "required": [
+                "taskKey",
+                "name"
+              ],
+              "additionalProperties": true,
+              "properties": {
+                "parentTaskKey": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "resources": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "resourceKey",
+                "name"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "required": [
+                "predecessorTaskKey",
+                "successorTaskKey"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "assignments": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "required": [
+                "taskKey",
+                "resourceKey"
+              ],
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Create Project Schedule"
+    },
+    {
+      "name": "create_new_project_session",
+      "description": "Create only a blank MPP project session with a Standard calendar. This tool does not create tasks or commit a schedule. For a complete new schedule use create_project_schedule; use this low-level tool only when a blank project/session is specifically needed for manual draft editing.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "title",
+          "startDate"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Project title and initial project-summary task name."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Project start date in ISO 8601 date-time format."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Optional generated MPP file name. Defaults to Untitled.mpp."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Create New Project Session"
+    },
+    {
+      "name": "create_session_from_base64",
+      "description": "Create a base64 MPP session only when HTTPS references and staged upload are unavailable.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "fileContentBase64"
+        ],
+        "properties": {
+          "fileContentBase64": {
+            "type": "string",
+            "description": "Base64 or base64url encoded MPP bytes. Use only when file URL and staged upload flows are unavailable."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Optional source file name for metadata and diagnostics."
+          },
+          "subprojectSources": {
+            "type": "array",
+            "description": "Optional authoritative mappings for parser-reported subproject references that cannot be resolved by the permitted Graph-relative fallback. Collect mappings before creating the session; do not fetch or parse child projects separately.",
+            "items": {
+              "type": "object",
+              "required": [
+                "reference"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "fileUrl"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "driveId"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "itemId"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "driveId",
+                    "itemId"
+                  ],
+                  "not": {
+                    "required": [
+                      "fileUrl"
+                    ]
+                  }
+                }
+              ],
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Exact parser-reported subprojectFile value used as a logical reference, not fetch authority. Do not rewrite, normalize, or resolve this path yourself."
+                },
+                "fileUrl": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Explicit caller-authorized HTTPS source for this reference. Do not derive it from subprojectFile."
+                },
+                "driveId": {
+                  "type": "string",
+                  "description": "Microsoft Graph drive ID that authoritatively identifies the child file with itemId."
+                },
+                "itemId": {
+                  "type": "string",
+                  "description": "Microsoft Graph driveItem ID that authoritatively identifies the child file with driveId."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "resolutionOptions": {
+            "type": "object",
+            "description": "Controls bounded recursive resolution in this single session-creation call. The connector resolves children and descendants; the client should not create separate sessions for graph nodes.",
+            "properties": {
+              "maxDepth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3,
+                "description": "Maximum descendant depth resolved by the connector. Defaults to the server limit and never exceeds 3."
+              },
+              "maxProjects": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 25,
+                "description": "Maximum number of projects resolved by the connector in the root-owned graph."
+              },
+              "resolveRelativeGraphPaths": {
+                "type": "boolean",
+                "description": "For a Graph-backed root only, let the connector resolve unmapped same-drive relative paths beneath the root file's parent folder. Absolute paths, traversal, URLs, and cross-drive lookup are rejected; do not resolve those paths yourself."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Create Session From Base64"
+    },
+    {
+      "name": "get_schema",
+      "description": "Get the available entity schemas and fields for the connector.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Get Schema"
+    },
+    {
+      "name": "get_edit_capabilities",
+      "description": "Get supported MPP edit operation types, required fields, and parser capability metadata.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "title": "Get Edit Capabilities"
+    },
+    {
+      "name": "get_entity_schema",
+      "description": "Get the schema for one entity type.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "entityType"
+        ],
+        "properties": {
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "project",
+              "attributes",
+              "tasks",
+              "dependencies",
+              "resources",
+              "assignments",
+              "calendars",
+              "external-dependencies"
+            ]
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Get Entity Schema"
+    },
+    {
+      "name": "get_project",
+      "description": "Read summary/forensics first: float, open ends, critical tasks, overdue milestones, resource loads. Before citing individual tasks, query id,name,wbs,outlineNumber with list_tasks; uid is not Task ID. No $filter; use list_tasks. Narrow select; preserve coverage; expand beyond select.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields) to reduce payload size."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; use sparingly because it increases payload size."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Get Project"
+    },
+    {
+      "name": "get_master_project_graph",
+      "description": "Get the read-only master project graph for a session. Use this after list_tasks identifies an inserted subproject through isSubproject and subprojectFile.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Get Master Project Graph"
+    },
+    {
+      "name": "get_master_project_node",
+      "description": "Get a resolved child project payload from a read-only master project graph node.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "nodeId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Get Master Project Node"
+    },
+    {
+      "name": "list_master_project_node_entities",
+      "description": "List read-only tasks, resources, assignments, calendars, or attributes from a resolved master project graph node. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "nodeId",
+          "entityType"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "tasks",
+              "resources",
+              "assignments",
+              "calendars",
+              "attributes"
+            ]
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; increases payload size."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow rows."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Master Project Node Entities"
+    },
+    {
+      "name": "list_tasks",
+      "description": "List up to 1000 tasks/page. Bulk edits: fetch all pages with top >= 1; follow nextSkipToken to null, filter locally, never use top: 0. Then create one draft and stage all requested operations before preview, validation, or commit. Select uid,id,name,wbs,outlineNumber plus evidence. Cite id + name and WBS/outline; uid is internal, not Task ID. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; expanded fields are returned even if omitted from $select."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow task rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Requested OData $top page size, maximum 1000. Set top: 100 for reliable multi-page paging."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Tasks"
+    },
+    {
+      "name": "list_dependencies",
+      "description": "List dependencies: UIDs, names, WBS, FS/SS/FF/SF, lag. Cite names/WBS; resolve UIDs to visible IDs with list_tasks. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression (e.g. relationType ne 'FS' or predecessorTaskUid eq 12)."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Dependencies"
+    },
+    {
+      "name": "list_external_dependencies",
+      "description": "List evidence-backed cross-project dependency edges. Provider identity is returned only when recoverable from the source plan. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List External Dependencies"
+    },
+    {
+      "name": "list_resources",
+      "description": "List project resources for an existing session. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; increases payload size."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow resource rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size. Set this explicitly to keep responses bounded."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Resources"
+    },
+    {
+      "name": "list_assignments",
+      "description": "List project assignments for an existing session. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; increases payload size."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow assignment rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size. Set this explicitly to keep responses bounded."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Assignments"
+    },
+    {
+      "name": "list_calendars",
+      "description": "List project calendars for an existing session. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; increases payload size."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow calendar rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size. Set this explicitly to keep responses bounded."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Calendars"
+    },
+    {
+      "name": "list_attributes",
+      "description": "List extended-attribute definitions, not stored values. Follow nextSkipToken to null; reconcile count. For values, use get_entity_schema and query relevant entities' extendedAttributes. No background tasks. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size. Set this explicitly to keep responses bounded."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Attributes"
+    },
+    {
+      "name": "touch_session",
+      "description": "Extend an active session's expiry.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Touch Session"
+    },
+    {
+      "name": "create_edit_draft",
+      "description": "Create one edit draft per user request. For multi-task edits, gather all targets first and stage every requested operation in this draft before previewing, validating, or committing.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Optional human-readable label for this draft."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Create Edit Draft"
+    },
+    {
+      "name": "add_edit_operations",
+      "description": "Append deterministic edit operations to the same draft. For multi-task requests, add every remaining requested operation before previewing, validating, or committing; never commit a partial batch.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "editId",
+          "operations"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "editId": {
+            "type": "string"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "opType"
+              ],
+              "properties": {
+                "opId": {
+                  "type": "string"
+                },
+                "opType": {
+                  "type": "string",
+                  "enum": [
+                    "createCalendar",
+                    "updateCalendar",
+                    "deleteCalendar",
+                    "updateTask",
+                    "createResource",
+                    "createTask",
+                    "deleteTask",
+                    "updateProjectProperty",
+                    "updateResource",
+                    "updateAssignment",
+                    "createAssignment",
+                    "deleteAssignment",
+                    "deleteResource",
+                    "linkTasks",
+                    "unlinkTasks"
+                  ]
+                },
+                "target": {
+                  "type": "object",
+                  "properties": {
+                    "calendarUid": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "taskUid": {
+                      "type": "integer"
+                    },
+                    "propertyName": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "title",
+                        "manager",
+                        "author",
+                        "currentDate",
+                        "start",
+                        "finish",
+                        "minutesPerDay",
+                        "minutesPerWeek",
+                        "daysPerMonth",
+                        "currencyCode"
+                      ]
+                    },
+                    "resourceUid": {
+                      "type": "integer"
+                    },
+                    "assignmentUid": {
+                      "type": "integer"
+                    },
+                    "predecessorTaskUid": {
+                      "type": "integer"
+                    },
+                    "successorTaskUid": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "changes": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "templateCalendarUid": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "isBaseCalendar": {
+                      "type": "boolean"
+                    },
+                    "weekDays": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 7,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "dayIndex",
+                          "workingTimes"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "addExceptions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "fromDate",
+                          "toDate",
+                          "workingTimes"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "removeExceptionDates": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "addWorkWeeks": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 1000,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "fromDate",
+                          "toDate",
+                          "weekDays"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "updateWorkWeeks": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 1000,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "fromDate",
+                          "weekDays"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "removeWorkWeekDates": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 1000,
+                      "items": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "duration": {
+                      "oneOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "value",
+                            "unit"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "minutes",
+                                "hours",
+                                "days",
+                                "weeks",
+                                "months"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "remainingDuration": {
+                      "oneOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "value",
+                            "unit"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "minutes",
+                                "hours",
+                                "days",
+                                "weeks",
+                                "months"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "actualFinish": {
+                      "type": "string"
+                    },
+                    "start": {
+                      "type": "string"
+                    },
+                    "taskMode": {
+                      "type": "boolean"
+                    },
+                    "stop": {
+                      "type": "string"
+                    },
+                    "resume": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "constraintType": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7,
+                      "description": "0 ASAP, 1 ALAP, 2 MSO, 3 MFO, 4 SNET, 5 SNLT, 6 FNET, 7 FNLT."
+                    },
+                    "constraintDate": {
+                      "type": "string",
+                      "description": "ISO date-time; createTask types 2-7 require this date."
+                    },
+                    "percentComplete": {
+                      "type": "integer"
+                    },
+                    "milestone": {
+                      "type": "boolean"
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000
+                    },
+                    "effortDriven": {
+                      "type": "boolean"
+                    },
+                    "fixedCostAccrual": {
+                      "type": "integer",
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ]
+                    },
+                    "levelingDelay": {
+                      "type": "number"
+                    },
+                    "physicalPercentComplete": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "earnedValueMethod": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "overtimeWork": {
+                      "type": "number"
+                    },
+                    "contact": {
+                      "type": "string"
+                    },
+                    "hideBar": {
+                      "type": "boolean"
+                    },
+                    "ignoreResourceCalendar": {
+                      "type": "boolean"
+                    },
+                    "levelingCanSplit": {
+                      "type": "boolean"
+                    },
+                    "levelAssignments": {
+                      "type": "boolean"
+                    },
+                    "initials": {
+                      "type": "string"
+                    },
+                    "group": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "materialLabel": {
+                      "type": "string"
+                    },
+                    "maxUnits": {
+                      "type": "number"
+                    },
+                    "standardRate": {
+                      "type": "number"
+                    },
+                    "overtimeRate": {
+                      "type": "number"
+                    },
+                    "costPerUse": {
+                      "type": "number"
+                    },
+                    "bookingType": {
+                      "oneOf": [
+                        {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            1
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "proposed",
+                            "committed"
+                          ]
+                        }
+                      ]
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "isInactive": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "workgroup": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "canLevel": {
+                      "type": "boolean"
+                    },
+                    "windowsUserAccount": {
+                      "type": "string"
+                    },
+                    "fixedCost": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "budgetCost": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "afterTaskOpId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "afterTaskUid": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "parentTaskUid": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "parentTaskOpId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "outlineLevel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 200
+                    },
+                    "value": {},
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "set0or100",
+                        "set0to100",
+                        "reschedule"
+                      ]
+                    },
+                    "units": {
+                      "type": "number"
+                    },
+                    "taskUid": {
+                      "type": "integer"
+                    },
+                    "resourceUid": {
+                      "type": "integer"
+                    },
+                    "linkType": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "FF",
+                            "FS",
+                            "SF",
+                            "SS"
+                          ]
+                        },
+                        {
+                          "type": "integer"
+                        }
+                      ]
+                    },
+                    "lag": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Add Edit Operations"
+    },
+    {
+      "name": "replace_edit_operations",
+      "description": "Replace all operations in an uncommitted draft, typically to repair validation issues. Ensure the replacement list includes every requested change before previewing, validating, or committing.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "editId",
+          "operations"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "editId": {
+            "type": "string"
+          },
+          "operations": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "opType"
+              ],
+              "properties": {
+                "opId": {
+                  "type": "string"
+                },
+                "opType": {
+                  "type": "string",
+                  "enum": [
+                    "createCalendar",
+                    "updateCalendar",
+                    "deleteCalendar",
+                    "updateTask",
+                    "createResource",
+                    "createTask",
+                    "deleteTask",
+                    "updateProjectProperty",
+                    "updateResource",
+                    "updateAssignment",
+                    "createAssignment",
+                    "deleteAssignment",
+                    "deleteResource",
+                    "linkTasks",
+                    "unlinkTasks"
+                  ]
+                },
+                "target": {
+                  "type": "object",
+                  "properties": {
+                    "calendarUid": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "taskUid": {
+                      "type": "integer"
+                    },
+                    "propertyName": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "title",
+                        "manager",
+                        "author",
+                        "currentDate",
+                        "start",
+                        "finish",
+                        "minutesPerDay",
+                        "minutesPerWeek",
+                        "daysPerMonth",
+                        "currencyCode"
+                      ]
+                    },
+                    "resourceUid": {
+                      "type": "integer"
+                    },
+                    "assignmentUid": {
+                      "type": "integer"
+                    },
+                    "predecessorTaskUid": {
+                      "type": "integer"
+                    },
+                    "successorTaskUid": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "changes": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "templateCalendarUid": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "isBaseCalendar": {
+                      "type": "boolean"
+                    },
+                    "weekDays": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 7,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "dayIndex",
+                          "workingTimes"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "addExceptions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "fromDate",
+                          "toDate",
+                          "workingTimes"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "removeExceptionDates": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "addWorkWeeks": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 1000,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "fromDate",
+                          "toDate",
+                          "weekDays"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "updateWorkWeeks": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 1000,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "fromDate",
+                          "weekDays"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "removeWorkWeekDates": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 1000,
+                      "items": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "duration": {
+                      "oneOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "value",
+                            "unit"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "minutes",
+                                "hours",
+                                "days",
+                                "weeks",
+                                "months"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "remainingDuration": {
+                      "oneOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "value",
+                            "unit"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "minutes",
+                                "hours",
+                                "days",
+                                "weeks",
+                                "months"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "actualFinish": {
+                      "type": "string"
+                    },
+                    "start": {
+                      "type": "string"
+                    },
+                    "taskMode": {
+                      "type": "boolean"
+                    },
+                    "stop": {
+                      "type": "string"
+                    },
+                    "resume": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "constraintType": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7,
+                      "description": "0 ASAP, 1 ALAP, 2 MSO, 3 MFO, 4 SNET, 5 SNLT, 6 FNET, 7 FNLT."
+                    },
+                    "constraintDate": {
+                      "type": "string",
+                      "description": "ISO date-time; createTask types 2-7 require this date."
+                    },
+                    "percentComplete": {
+                      "type": "integer"
+                    },
+                    "milestone": {
+                      "type": "boolean"
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000
+                    },
+                    "effortDriven": {
+                      "type": "boolean"
+                    },
+                    "fixedCostAccrual": {
+                      "type": "integer",
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ]
+                    },
+                    "levelingDelay": {
+                      "type": "number"
+                    },
+                    "physicalPercentComplete": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "earnedValueMethod": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "overtimeWork": {
+                      "type": "number"
+                    },
+                    "contact": {
+                      "type": "string"
+                    },
+                    "hideBar": {
+                      "type": "boolean"
+                    },
+                    "ignoreResourceCalendar": {
+                      "type": "boolean"
+                    },
+                    "levelingCanSplit": {
+                      "type": "boolean"
+                    },
+                    "levelAssignments": {
+                      "type": "boolean"
+                    },
+                    "initials": {
+                      "type": "string"
+                    },
+                    "group": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "materialLabel": {
+                      "type": "string"
+                    },
+                    "maxUnits": {
+                      "type": "number"
+                    },
+                    "standardRate": {
+                      "type": "number"
+                    },
+                    "overtimeRate": {
+                      "type": "number"
+                    },
+                    "costPerUse": {
+                      "type": "number"
+                    },
+                    "bookingType": {
+                      "oneOf": [
+                        {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            1
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "proposed",
+                            "committed"
+                          ]
+                        }
+                      ]
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "isInactive": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "workgroup": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "canLevel": {
+                      "type": "boolean"
+                    },
+                    "windowsUserAccount": {
+                      "type": "string"
+                    },
+                    "fixedCost": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "budgetCost": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "afterTaskOpId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "afterTaskUid": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "parentTaskUid": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "parentTaskOpId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "outlineLevel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 200
+                    },
+                    "value": {},
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "set0or100",
+                        "set0to100",
+                        "reschedule"
+                      ]
+                    },
+                    "units": {
+                      "type": "number"
+                    },
+                    "taskUid": {
+                      "type": "integer"
+                    },
+                    "resourceUid": {
+                      "type": "integer"
+                    },
+                    "linkType": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "FF",
+                            "FS",
+                            "SF",
+                            "SS"
+                          ]
+                        },
+                        {
+                          "type": "integer"
+                        }
+                      ]
+                    },
+                    "lag": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Replace Edit Operations"
+    },
+    {
+      "name": "preview_edit_draft",
+      "description": "Compute the projected schedule for an edit draft, including affected task dates, dependencies, and assignments. MCP Apps-capable hosts display a Project-like table with a Gantt timeline; the tool result also includes a compact text table so the preview remains readable when a host dismisses the interactive app after the turn.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://pds/mpp-schedule-preview"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "editId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "editId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Preview Edit Draft"
+    },
+    {
+      "name": "validate_edit_draft",
+      "description": "Validate all operations in an edit draft and return structured issues.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "editId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "editId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Validate Edit Draft"
+    },
+    {
+      "name": "commit_edit_draft",
+      "description": "Commit a validated edit draft to this session only. Use commit_edit_draft_and_save for a OneDrive or SharePoint write.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "editId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "editId": {
+            "type": "string"
+          },
+          "ifMatch": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "returnFormat": {
+            "type": "string",
+            "enum": [
+              "none",
+              "base64",
+              "downloadUrl"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Commit Edit Draft"
+    },
+    {
+      "name": "close_session",
+      "description": "Close a session and delete its data.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Close Session"
+    },
+    {
+      "name": "create_project_schedule_and_save",
+      "description": "Create a schedule using create_project_schedule fields and save its MPP to a new OneDrive or SharePoint file.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "title",
+          "startDate",
+          "tasks",
+          "target"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "calendar": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "weekDays": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 7,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "dayIndex",
+                    "workingTimes"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "exceptions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "fromDate",
+                    "toDate",
+                    "workingTimes"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "workWeeks": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "fromDate",
+                    "toDate",
+                    "weekDays"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {
+              "type": "object",
+              "required": [
+                "taskKey",
+                "name"
+              ],
+              "additionalProperties": true,
+              "properties": {
+                "parentTaskKey": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "resources": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "resourceKey",
+                "name"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "required": [
+                "predecessorTaskKey",
+                "successorTaskKey"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "assignments": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "required": [
+                "taskKey",
+                "resourceKey"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "target": {
+            "type": "object",
+            "required": [
+              "provider",
+              "mode",
+              "driveId",
+              "parentId",
+              "fileName"
+            ],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "onedrive",
+                  "sharepoint"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "create"
+                ]
+              },
+              "driveId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "parentId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fileName": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Create Project Schedule And Save"
+    },
+    {
+      "name": "commit_edit_draft_and_save",
+      "description": "Commit a validated draft and save its MPP to OneDrive or SharePoint. Overwrite requires user confirmation.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "editId",
+          "target"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "editId": {
+            "type": "string"
+          },
+          "ifMatch": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "onedrive",
+                  "sharepoint"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "overwrite",
+                  "create"
+                ]
+              },
+              "driveId": {
+                "type": "string"
+              },
+              "itemId": {
+                "type": "string"
+              },
+              "parentId": {
+                "type": "string"
+              },
+              "fileName": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "mode"
+            ]
+          },
+          "returnFormat": {
+            "type": "string",
+            "enum": [
+              "none",
+              "base64",
+              "downloadUrl"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Commit Edit Draft And Save"
+    }
+  ]
+}

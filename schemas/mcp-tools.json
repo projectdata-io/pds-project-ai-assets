@@ -2,12 +2,19 @@
   "schemaVersion": "1.0",
   "contractVersion": "1.0",
   "tools": [
+    { "name": "open_project_plan_picker", "scope": "Session.ReadOnly" },
+    { "name": "list_project_plan_picker_containers", "scope": "Session.ReadOnly" },
+    { "name": "list_project_plan_picker_groups", "scope": "Session.ReadOnly" },
+    { "name": "open_project_plan_picker_group", "scope": "Session.ReadOnly" },
+    { "name": "list_project_plan_picker_children", "scope": "Session.ReadOnly" },
+    { "name": "select_project_plan_picker_file", "scope": "Session.ReadOnly" },
     { "name": "create_session_from_reference", "scope": "Session.ReadOnly" },
     { "name": "create_session_from_onedrive", "scope": "Session.ReadOnly" },
     { "name": "init_upload", "scope": "Session.ReadOnly" },
     { "name": "create_session_from_upload", "scope": "Session.ReadOnly" },
     { "name": "create_new_project_session", "scope": "Session.ReadOnly" },
     { "name": "create_project_schedule", "scope": "Session.ReadWrite" },
+    { "name": "create_project_schedule_and_save", "scope": "Session.ReadWrite" },
     { "name": "create_session_from_base64", "scope": "Session.ReadOnly" },
     { "name": "get_schema", "scope": "Session.ReadOnly" },
     { "name": "get_edit_capabilities", "scope": "Session.ReadOnly" },
@@ -32,6 +39,7 @@
     { "name": "commit_edit_draft", "scope": "Session.ReadWrite" },
     { "name": "commit_edit_draft_and_save", "scope": "Session.ReadWrite" },
     { "name": "open_project_plan_download", "scope": "Session.ReadOnly" },
+    { "name": "save_project_plan", "scope": "Session.ReadWrite" },
     { "name": "close_session", "scope": "Session.ReadOnly" }
   ]
 }

@@ -1,0 +1,826 @@
+{
+  "tools": [
+    {
+      "name": "open_project_plan_picker",
+      "description": "Choose a Microsoft Project file from OneDrive, Teams, or this device. The picker opens a parsing session and shares it with the agent.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://pds/mpp-picker"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "title": "Open Project Plan Picker"
+    },
+    {
+      "name": "list_project_plan_picker_containers",
+      "description": "Get the caller's primary OneDrive via delegated Graph.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "title": "List Project Plan Picker Containers"
+    },
+    {
+      "name": "list_project_plan_picker_groups",
+      "description": "List joined Teams for SharePoint browsing. Bounded results may be truncated.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "title": "List Project Plan Picker Groups"
+    },
+    {
+      "name": "open_project_plan_picker_group",
+      "description": "Picker-internal action: verify Team membership and resolve its document-library drive. Do not call this directly in chat; call open_project_plan_picker to show the selector.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "groupId"
+        ],
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Open Project Plan Picker Group"
+    },
+    {
+      "name": "list_project_plan_picker_children",
+      "description": "List folders and MPP files. Pass nextPageCursor as pageCursor with the same driveId and folder cursor.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "driveId"
+        ],
+        "properties": {
+          "driveId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque folder cursor."
+          },
+          "pageCursor": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Project Plan Picker Children"
+    },
+    {
+      "name": "select_project_plan_picker_file",
+      "description": "Validate a selected MPP file and return an opaque selectionReference for the picker to create its session. Graph IDs are not included in the result.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "driveId",
+          "itemId"
+        ],
+        "properties": {
+          "driveId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "itemId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Select Project Plan Picker File"
+    },
+    {
+      "name": "create_session_from_onedrive",
+      "description": "Create a parsing session from a OneDrive or SharePoint project file using a picker reference or direct Graph IDs. Optional master-project settings support bounded resolution of authorized subprojects. Do not resolve parser-reported local or absolute paths yourself. Requires delegated Graph file-read permission.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "selectionReference": {
+            "type": "string",
+            "description": "Opaque short-lived reference returned by the project-plan picker. Provide either selectionReference alone, or both driveId and itemId, never both forms."
+          },
+          "driveId": {
+            "type": "string",
+            "description": "Microsoft Graph drive ID containing the MPP file. Required with itemId when selectionReference is not provided."
+          },
+          "itemId": {
+            "type": "string",
+            "description": "Microsoft Graph driveItem ID for the MPP file. Required with driveId when selectionReference is not provided."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Optional source file name override for metadata and diagnostics."
+          },
+          "subprojectSources": {
+            "type": "array",
+            "description": "Optional authoritative mappings for parser-reported subproject references that cannot be resolved by the permitted Graph-relative fallback. Collect mappings before creating the session; do not fetch or parse child projects separately.",
+            "items": {
+              "type": "object",
+              "required": [
+                "reference"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "fileUrl"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "driveId"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "itemId"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "driveId",
+                    "itemId"
+                  ],
+                  "not": {
+                    "required": [
+                      "fileUrl"
+                    ]
+                  }
+                }
+              ],
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Exact parser-reported subprojectFile value used as a logical reference, not fetch authority. Do not rewrite, normalize, or resolve this path yourself."
+                },
+                "fileUrl": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Explicit caller-authorized HTTPS source for this reference. Do not derive it from subprojectFile."
+                },
+                "driveId": {
+                  "type": "string",
+                  "description": "Microsoft Graph drive ID that authoritatively identifies the child file with itemId."
+                },
+                "itemId": {
+                  "type": "string",
+                  "description": "Microsoft Graph driveItem ID that authoritatively identifies the child file with driveId."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "resolutionOptions": {
+            "type": "object",
+            "description": "Controls bounded recursive resolution in this single session-creation call. The connector resolves children and descendants; the client should not create separate sessions for graph nodes.",
+            "properties": {
+              "maxDepth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3,
+                "description": "Maximum descendant depth resolved by the connector. Defaults to the server limit and never exceeds 3."
+              },
+              "maxProjects": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 25,
+                "description": "Maximum number of projects resolved by the connector in the root-owned graph."
+              },
+              "resolveRelativeGraphPaths": {
+                "type": "boolean",
+                "description": "For a Graph-backed root only, let the connector resolve unmapped same-drive relative paths beneath the root file's parent folder. Absolute paths, traversal, URLs, and cross-drive lookup are rejected; do not resolve those paths yourself."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Create Session From OneDrive"
+    },
+    {
+      "name": "get_project",
+      "description": "Read summary/forensics first: float, open ends, critical tasks, overdue milestones, resource loads. Before citing individual tasks, query id,name,wbs,outlineNumber with list_tasks; uid is not Task ID. No $filter; use list_tasks. Narrow select; preserve coverage; expand beyond select.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields) to reduce payload size."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; use sparingly because it increases payload size."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Get Project"
+    },
+    {
+      "name": "get_master_project_graph",
+      "description": "Get the read-only master project graph for a session. Use this after list_tasks identifies an inserted subproject through isSubproject and subprojectFile.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Get Master Project Graph"
+    },
+    {
+      "name": "get_master_project_node",
+      "description": "Get a resolved child project payload from a read-only master project graph node.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "nodeId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Get Master Project Node"
+    },
+    {
+      "name": "list_master_project_node_entities",
+      "description": "List read-only tasks, resources, assignments, calendars, or attributes from a resolved master project graph node. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "nodeId",
+          "entityType"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "tasks",
+              "resources",
+              "assignments",
+              "calendars",
+              "attributes"
+            ]
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; increases payload size."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow rows."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Master Project Node Entities"
+    },
+    {
+      "name": "list_tasks",
+      "description": "List up to 1000 tasks/page. Bulk edits: fetch all pages with top >= 1; follow nextSkipToken to null, filter locally, never use top: 0. Then create one draft and stage all requested operations before preview, validation, or commit. Select uid,id,name,wbs,outlineNumber plus evidence. Cite id + name and WBS/outline; uid is internal, not Task ID. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; expanded fields are returned even if omitted from $select."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow task rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Requested OData $top page size, maximum 1000. Set top: 100 for reliable multi-page paging."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Tasks"
+    },
+    {
+      "name": "list_dependencies",
+      "description": "List dependencies: UIDs, names, WBS, FS/SS/FF/SF, lag. Cite names/WBS; resolve UIDs to visible IDs with list_tasks. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression (e.g. relationType ne 'FS' or predecessorTaskUid eq 12)."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Dependencies"
+    },
+    {
+      "name": "list_external_dependencies",
+      "description": "List evidence-backed cross-project dependency edges. Provider identity is returned only when recoverable from the source plan. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List External Dependencies"
+    },
+    {
+      "name": "list_resources",
+      "description": "List project resources for an existing session. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; increases payload size."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow resource rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size. Set this explicitly to keep responses bounded."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Resources"
+    },
+    {
+      "name": "list_assignments",
+      "description": "List project assignments for an existing session. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; increases payload size."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow assignment rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size. Set this explicitly to keep responses bounded."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Assignments"
+    },
+    {
+      "name": "list_calendars",
+      "description": "List project calendars for an existing session. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "expand": {
+            "type": "string",
+            "description": "OData $expand for related entities; increases payload size."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow calendar rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size. Set this explicitly to keep responses bounded."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Calendars"
+    },
+    {
+      "name": "list_attributes",
+      "description": "List extended-attribute definitions, not stored values. Follow nextSkipToken to null; reconcile count. For values, use get_entity_schema and query relevant entities' extendedAttributes. No background tasks. Narrow select; preserve coverage; expand beyond select. Follow token to null; keep query; check count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "select": {
+            "type": "string",
+            "description": "OData $select projection (comma-separated fields)."
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData $filter expression to narrow rows before returning data."
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "OData $orderby expression for deterministic ordering."
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "OData $top page size. Set this explicitly to keep responses bounded."
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Numeric OData $skip fallback; prefer the previous result's opaque nextSkipToken."
+          },
+          "skipToken": {
+            "type": "string",
+            "description": "Pass the previous result's nextSkipToken unchanged. If rejected by the MCP client, use numeric nextSkip as skip."
+          },
+          "shapeProfile": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "standard",
+              "full"
+            ],
+            "description": "Payload shaping profile. Prefer connector for AI workflows unless full detail is required."
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "List Attributes"
+    },
+    {
+      "name": "touch_session",
+      "description": "Extend an active session's expiry.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Touch Session"
+    },
+    {
+      "name": "close_session",
+      "description": "Close a session and delete its data.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "title": "Close Session"
+    }
+  ]
+}

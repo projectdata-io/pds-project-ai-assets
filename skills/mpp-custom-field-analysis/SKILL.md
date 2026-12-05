@@ -22,6 +22,7 @@ argument-hint: "Provide an MPP source or session ID and the custom field or busi
 2. Call `list_attributes` and follow every `nextSkipToken` until it is null. Reconcile the collected definitions with `count`.
 3. Keep definitions (field IDs, names, aliases, types, and entity context) separate from values stored on tasks or resources. If the user asks only which fields are defined, answer from the complete `list_attributes` result; do not call unrelated project summaries or entity collections.
 4. Use `get_entity_schema` with `profile: "full"` only when concrete custom-field properties for a relevant entity are needed. If stored values are requested, query only the relevant task or resource entities with `extendedAttributes` and complete pagination.
+	For lookup-table entries, call `get_project` with `select: "outlineCodeDefinitions"` and `expand: "outlineCodeDefinitions"`. Table-to-field bindings are not provided; do not guess which field a table belongs to. An empty entity `outlineCodes` result does not establish that its source values are blank.
 5. Resolve the requested field unambiguously. If aliases collide, present candidates and ask the user to choose.
 6. Group or summarize values only when types are compatible. Keep blank, null, zero, and false distinct.
 7. Close only a session created by this skill.
@@ -30,6 +31,7 @@ argument-hint: "Provide an MPP source or session ID and the custom field or busi
 
 - Do not assume an alias uniquely identifies a field.
 - Do not coerce text values into numbers or dates without an explicit schema type.
+- Unreadable or missing values in tool responses do not prove the source file is blank or lacks lookup entries. Report the decoding limitation and do not speculate about its cause.
 - Do not expose hidden personal or confidential field values beyond the user's request.
 - For a definitions inventory, output a `Field` / `Type` table. Never use `cfType` as a heading or show numeric codes; translate them using the mapping below. Treat null, empty, and missing metadata as unavailable: omit those properties entirely. Never print null-property inventories or definition-level `value` fields. Never say `Not reported`.
 - Keep field IDs, GUIDs, secondary PIDs, numeric type codes, `userDef`, and `maxMultiValues` out of responses unless the user explicitly requests technical diagnostics. Never call a field `custom field, unnamed` or `not exposed`.

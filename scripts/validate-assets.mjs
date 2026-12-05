@@ -110,6 +110,7 @@ if (existsSync(skillsDirectory)) {
 
 const contract = loadJson("schemas/mcp-tools.json");
 const contractTools = new Map();
+const toolDefinitionSnapshot = loadJson("schemas/mcp-tool-definitions.json");
 if (!contract || !Array.isArray(contract.tools)) {
   failures.push("MCP tool manifest must contain a tools array");
 } else {
@@ -122,6 +123,23 @@ if (!contract || !Array.isArray(contract.tools)) {
       failures.push(`Duplicate MCP tool in manifest: ${tool.name}`);
     }
     contractTools.set(tool.name, tool.scope);
+  }
+}
+if (!toolDefinitionSnapshot || !Array.isArray(toolDefinitionSnapshot.tools)) {
+  failures.push("MCP tool definition snapshot must contain a tools array");
+} else {
+  const definitionNames = new Set();
+  for (const tool of toolDefinitionSnapshot.tools) {
+    if (!tool || typeof tool.name !== "string" || typeof tool.description !== "string" ||
+        !tool.inputSchema || typeof tool.inputSchema !== "object" || definitionNames.has(tool.name)) {
+      failures.push("MCP tool definition snapshot contains an invalid or duplicate tool.");
+      continue;
+    }
+    definitionNames.add(tool.name);
+    if (!contractTools.has(tool.name)) failures.push(`MCP tool definition snapshot references unknown tool ${tool.name}.`);
+  }
+  for (const toolName of contractTools.keys()) {
+    if (!definitionNames.has(toolName)) failures.push(`MCP tool ${toolName} has no pinned definition snapshot.`);
   }
 }
 

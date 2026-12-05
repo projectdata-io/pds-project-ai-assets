@@ -5,15 +5,98 @@
   "description_for_human": "PDS MPP: Data Auditor read-only MPP analysis.",
   "contact_email": "support@projectdata.io",
   "namespace": "pdsprojectaimppdataauditor",
-  "functions": [],
+  "functions": [
+    {
+      "name": "open_project_plan_picker"
+    },
+    {
+      "name": "list_project_plan_picker_containers"
+    },
+    {
+      "name": "list_project_plan_picker_groups"
+    },
+    {
+      "name": "open_project_plan_picker_group"
+    },
+    {
+      "name": "list_project_plan_picker_children"
+    },
+    {
+      "name": "select_project_plan_picker_file"
+    },
+    {
+      "name": "create_session_from_onedrive"
+    },
+    {
+      "name": "get_project"
+    },
+    {
+      "name": "get_master_project_graph"
+    },
+    {
+      "name": "get_master_project_node"
+    },
+    {
+      "name": "list_master_project_node_entities"
+    },
+    {
+      "name": "list_tasks"
+    },
+    {
+      "name": "list_dependencies"
+    },
+    {
+      "name": "list_external_dependencies"
+    },
+    {
+      "name": "list_resources"
+    },
+    {
+      "name": "list_assignments"
+    },
+    {
+      "name": "list_calendars"
+    },
+    {
+      "name": "list_attributes"
+    },
+    {
+      "name": "touch_session"
+    },
+    {
+      "name": "close_session"
+    }
+  ],
   "runtimes": [
     {
       "type": "RemoteMCPServer",
       "spec": {
-        "url": "https://mcp.projectdata.ai/mcp/m365"
+        "url": "https://mcp.projectdata.ai/mcp/m365",
+        "mcp_tool_description": {
+          "file": "mcp-tools.json"
+        }
       },
       "run_for_functions": [
-        "*"
+        "open_project_plan_picker",
+        "list_project_plan_picker_containers",
+        "list_project_plan_picker_groups",
+        "open_project_plan_picker_group",
+        "list_project_plan_picker_children",
+        "select_project_plan_picker_file",
+        "create_session_from_onedrive",
+        "get_project",
+        "get_master_project_graph",
+        "get_master_project_node",
+        "list_master_project_node_entities",
+        "list_tasks",
+        "list_dependencies",
+        "list_external_dependencies",
+        "list_resources",
+        "list_assignments",
+        "list_calendars",
+        "list_attributes",
+        "touch_session",
+        "close_session"
       ],
       "auth": {
         "type": "OAuthPluginVault",

@@ -6,15 +6,154 @@
   "description_for_model": "Tool discovery is not execution. For draft-only requests, including the Build a draft schedule starter, do not call create_project_schedule because it commits; use create_new_project_session and the session/draft tools, preview and validate, then stop without committing or downloading. For completed-file requests, call create_project_schedule once with parent-before-child tasks and parentTaskKey links. Do not use create_new_project_session for completed-file new-plan creation. For follow-up edits, reuse sessionId from the successful creation/download result; read affected entities and use edit tools. Ask for unspecified resource/allocation decisions without losing the session. Re-select only a different file, an absent sessionId, or a session proven unavailable by a tool error. Dates/work items supplied later continue the pending request. Ask only for missing scheduling inputs or estimate approval, never a save location or delivery choice. Retain the returned sessionId for later edits. Only after a completed-file creation or final edit commit without provider write-back, call open_project_plan_download as the final tool action; do not call it for draft-only requests, clarifications, or stages without a committed output. The user chooses OneDrive, SharePoint, or Download in its card. Report actual results; never print signed URLs or claim cloud saving merely because the card opened. After successful delivery, stop; never call create_project_schedule again for the same approved request. Reopen a missing download with the same sessionId. For approved scope, send every planned task and resource; never pass expectedCounts. Put task constraintType/constraintDate and budgetCost on tasks; use fixedCost only for genuine one-off expenses. Put standardRate/overtimeRate/costPerUse values on resources when supplied. Represent each budget account as a Level-2 WBS task and apply its budgetCost once. If custom calendar writes are unavailable, proceed using the project default calendar and disclose the limitation; never claim custom working times/holidays were applied without committed-MPP readback.",
   "contact_email": "support@projectdata.io",
   "namespace": "pdsprojectaiprojectschedulegenerator",
-  "functions": [],
+  "functions": [
+    {
+      "name": "open_project_plan_picker"
+    },
+    {
+      "name": "list_project_plan_picker_containers"
+    },
+    {
+      "name": "list_project_plan_picker_groups"
+    },
+    {
+      "name": "open_project_plan_picker_group"
+    },
+    {
+      "name": "list_project_plan_picker_children"
+    },
+    {
+      "name": "select_project_plan_picker_file"
+    },
+    {
+      "name": "create_session_from_onedrive"
+    },
+    {
+      "name": "open_project_plan_download"
+    },
+    {
+      "name": "save_project_plan"
+    },
+    {
+      "name": "create_new_project_session"
+    },
+    {
+      "name": "create_project_schedule"
+    },
+    {
+      "name": "get_schema"
+    },
+    {
+      "name": "get_edit_capabilities"
+    },
+    {
+      "name": "get_entity_schema"
+    },
+    {
+      "name": "get_project"
+    },
+    {
+      "name": "get_master_project_graph"
+    },
+    {
+      "name": "get_master_project_node"
+    },
+    {
+      "name": "list_master_project_node_entities"
+    },
+    {
+      "name": "list_tasks"
+    },
+    {
+      "name": "list_dependencies"
+    },
+    {
+      "name": "list_external_dependencies"
+    },
+    {
+      "name": "list_resources"
+    },
+    {
+      "name": "list_assignments"
+    },
+    {
+      "name": "list_calendars"
+    },
+    {
+      "name": "list_attributes"
+    },
+    {
+      "name": "touch_session"
+    },
+    {
+      "name": "create_edit_draft"
+    },
+    {
+      "name": "add_edit_operations"
+    },
+    {
+      "name": "replace_edit_operations"
+    },
+    {
+      "name": "preview_edit_draft"
+    },
+    {
+      "name": "validate_edit_draft"
+    },
+    {
+      "name": "commit_edit_draft"
+    },
+    {
+      "name": "commit_edit_draft_and_save"
+    },
+    {
+      "name": "close_session"
+    }
+  ],
   "runtimes": [
     {
       "type": "RemoteMCPServer",
       "spec": {
-        "url": "https://mcp.projectdata.ai/mcp/m365"
+        "url": "https://mcp.projectdata.ai/mcp/m365",
+        "mcp_tool_description": {
+          "file": "mcp-tools.json"
+        }
       },
       "run_for_functions": [
-        "*"
+        "open_project_plan_picker",
+        "list_project_plan_picker_containers",
+        "list_project_plan_picker_groups",
+        "open_project_plan_picker_group",
+        "list_project_plan_picker_children",
+        "select_project_plan_picker_file",
+        "create_session_from_onedrive",
+        "open_project_plan_download",
+        "save_project_plan",
+        "create_new_project_session",
+        "create_project_schedule",
+        "get_schema",
+        "get_edit_capabilities",
+        "get_entity_schema",
+        "get_project",
+        "get_master_project_graph",
+        "get_master_project_node",
+        "list_master_project_node_entities",
+        "list_tasks",
+        "list_dependencies",
+        "list_external_dependencies",
+        "list_resources",
+        "list_assignments",
+        "list_calendars",
+        "list_attributes",
+        "touch_session",
+        "create_edit_draft",
+        "add_edit_operations",
+        "replace_edit_operations",
+        "preview_edit_draft",
+        "validate_edit_draft",
+        "commit_edit_draft",
+        "commit_edit_draft_and_save",
+        "close_session"
       ],
       "auth": {
         "type": "OAuthPluginVault",

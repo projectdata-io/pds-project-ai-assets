@@ -122,9 +122,11 @@ ${m365ContextInstructions}${capabilities?.includes("CodeInterpreter") ? `\n\n${r
 }
 
 const catalog = readJson(join(rootPath, "catalog.json"));
+const mcpToolDefinitions = readJson(join(rootPath, "schemas", "mcp-tool-definitions.json")).tools;
 const source = {
   catalogSkills: new Map(catalog.skills.map((skill) => [skill.name, skill])),
-  knownTools: new Map(readJson(join(rootPath, "schemas", "mcp-tools.json")).tools.map((tool) => [tool.name, tool.scope]))
+  knownTools: new Map(readJson(join(rootPath, "schemas", "mcp-tools.json")).tools.map((tool) => [tool.name, tool.scope])),
+  toolDefinitions: new Map(mcpToolDefinitions.map((tool) => [tool.name, tool]))
 };
 
 for (const packageSlug of packageSlugs) {
@@ -142,6 +144,18 @@ for (const packageSlug of packageSlugs) {
   }
   if (packageMetadata.capabilities !== undefined && (!Array.isArray(packageMetadata.capabilities) || new Set(packageMetadata.capabilities).size !== packageMetadata.capabilities.length || packageMetadata.capabilities.some((name) => !supportedCapabilities.has(name)))) {
     throw new Error(`${packageSlug} has unsupported or duplicate declarative-agent capabilities.`);
+  }
+  if (!Array.isArray(packageMetadata.mcpTools) || packageMetadata.mcpTools.length === 0 ||
+      new Set(packageMetadata.mcpTools).size !== packageMetadata.mcpTools.length) {
+    throw new Error(`${packageSlug} must declare a non-empty, unique mcpTools list.`);
+  }
+  for (const toolName of packageMetadata.mcpTools) {
+    if (!source.knownTools.has(toolName) || !source.toolDefinitions.has(toolName)) {
+      throw new Error(`${packageSlug} references MCP tool ${toolName} without a scope and full definition.`);
+    }
+    if (access === "read-only" && source.knownTools.get(toolName) !== "Session.ReadOnly") {
+      throw new Error(`${packageSlug} read-only agent cannot expose ${source.knownTools.get(toolName)} tool ${toolName}.`);
+    }
   }
   const { instruction } = requiredText(metadata, source, packageMetadata.capabilities);
   const appPackagePath = join(packagePath, "appPackage");
@@ -184,8 +198,19 @@ for (const packageSlug of packageSlugs) {
       : "Use these PDS Project AI tools to edit real Microsoft Project MPP files. Discover capabilities, stage and validate a draft, commit only an authorized write, and use the host download app when no provider target is requested. Tool discovery is not execution; never claim an operation succeeded without its actual tool result. Do not return raw signed URLs." } : {}),
     contact_email: "support@projectdata.io",
     namespace: `pdsprojectai${metadata.name.replaceAll("-", "")}`,
-    functions: [],
-    runtimes: [{ type: "RemoteMCPServer", spec: { url: packageMetadata.mcpEndpoint }, run_for_functions: ["*"], auth: { type: "OAuthPluginVault", reference_id: dcrReference } }]
+    functions: packageMetadata.mcpTools.map((name) => ({ name })),
+    runtimes: [{
+      type: "RemoteMCPServer",
+      spec: {
+        url: packageMetadata.mcpEndpoint,
+        mcp_tool_description: { file: "mcp-tools.json" }
+      },
+      run_for_functions: packageMetadata.mcpTools,
+      auth: { type: "OAuthPluginVault", reference_id: dcrReference }
+    }]
+  }, null, 2)}\n`;
+  const toolFile = `${JSON.stringify({
+    tools: packageMetadata.mcpTools.map((name) => source.toolDefinitions.get(name))
   }, null, 2)}\n`;
   const packagePlugin = metadata.name === "project-plan-editor"
     ? `${JSON.stringify({
@@ -212,7 +237,7 @@ execFileSync(process.execPath, [fileURLToPath(new URL("../../../scripts/validate
 `;
   const editorReadme = `# ${packageMetadata.title}
 
-This is an independently deployable Microsoft 365 declarative-agent package for project-plan editing. PDS MCP tools are discovered dynamically without a package tool allowlist. Role instructions govern intended use; OAuth scopes and server authorization enforce access. Native read-only capabilities search the user's accessible SharePoint and OneDrive files, email, and Teams conversations; no Work IQ actions are included.
+This is an independently deployable Microsoft 365 declarative-agent package for project-plan editing. Its selected MCP tools and definitions are pinned in the package. Update the tool list and definition snapshot, regenerate, and republish to change the package's tool surface. Role instructions govern intended use; OAuth scopes and server authorization enforce access. Native read-only capabilities search the user's accessible SharePoint and OneDrive files, email, and Teams conversations; no Work IQ actions are included.
 
 The agent executes clear edit requests end-to-end, asks only for missing or ambiguous inputs, and reports persistence only after commit succeeds.
 
@@ -224,7 +249,7 @@ Keep package-local env/.env.* files local and package-specific. Configure the pa
 
 This is one independently deployable Microsoft 365 declarative-agent package. It contains exactly one Teams manifest declarative-agent entry, its own Teams app lifecycle, and the package-local \`${packageMetadata.dcrEnvironmentVariable}\` binding. No Work IQ actions or report-storage OAuth connections are included.
 
-The package uses native read-only capabilities to search the signed-in user's accessible SharePoint and OneDrive files, email, and Teams conversations for relevant project context. It also uses a role-specific variant of the shared User UI icon, the PDS MCP endpoint, and the MCP Apps project-plan picker. PDS MCP tools use wildcard dynamic discovery without static tool definitions. Instructions prohibit project-data changes; these instructions are not an authorization boundary. OAuth scopes and server-side authorization determine executable access, and discovered tools may include write operations.${packageMetadata.capabilities?.includes("CodeInterpreter") ? " Code Interpreter generates requested Word, PDF, Excel, and PowerPoint reports as temporary downloadable attachments. Users save downloaded reports to OneDrive or SharePoint manually; the agent does not upload reports." : ""}
+The package uses native read-only capabilities to search the signed-in user's accessible SharePoint and OneDrive files, email, and Teams conversations for relevant project context. It also uses a role-specific variant of the shared User UI icon, the PDS MCP endpoint, and the MCP Apps project-plan picker. Its MCP tools and definitions are pinned in the package; changing the tool surface requires updating the source metadata and schema snapshot, then regenerating and republishing. Instructions prohibit project-data changes; these instructions are not an authorization boundary. OAuth scopes and server-side authorization determine executable access.${packageMetadata.capabilities?.includes("CodeInterpreter") ? " Code Interpreter generates requested Word, PDF, Excel, and PowerPoint reports as temporary downloadable attachments. Users save downloaded reports to OneDrive or SharePoint manually; the agent does not upload reports." : ""}
 
 ## Generate and Validate
 
@@ -244,6 +269,7 @@ This package replaces one role from the retired invalid multi-agent suite. Insta
     [join(appPackagePath, "declarativeAgent.json"), agent],
     [join(appPackagePath, "instruction.txt"), instruction],
     [join(appPackagePath, "ai-plugin.json"), packagePlugin],
+    [join(appPackagePath, "mcp-tools.json"), toolFile],
     [join(packagePath, "package.json"), packageJson],
     [join(packagePath, "scripts", "generate-instructions.mjs"), generateScript],
     [join(packagePath, "scripts", "validate-package.mjs"), validateScript],

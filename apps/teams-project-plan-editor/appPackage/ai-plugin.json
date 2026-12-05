@@ -6,15 +6,154 @@
   "description_for_model": "Use these PDS Project AI tools to edit real Microsoft Project MPP files. Discover capabilities and validate drafts. Use commit_edit_draft for session-only edits; use commit_edit_draft_and_save only for an explicitly requested OneDrive or SharePoint write-back after host confirmation. Use the host download app when no provider target is requested. Tool discovery is not execution; never claim an operation succeeded without its actual tool result. Do not return raw signed URLs.",
   "contact_email": "support@projectdata.io",
   "namespace": "pdsprojectaiprojectplaneditor",
-  "functions": [],
+  "functions": [
+    {
+      "name": "open_project_plan_picker"
+    },
+    {
+      "name": "list_project_plan_picker_containers"
+    },
+    {
+      "name": "list_project_plan_picker_groups"
+    },
+    {
+      "name": "open_project_plan_picker_group"
+    },
+    {
+      "name": "list_project_plan_picker_children"
+    },
+    {
+      "name": "select_project_plan_picker_file"
+    },
+    {
+      "name": "create_session_from_onedrive"
+    },
+    {
+      "name": "open_project_plan_download"
+    },
+    {
+      "name": "save_project_plan"
+    },
+    {
+      "name": "create_new_project_session"
+    },
+    {
+      "name": "create_project_schedule"
+    },
+    {
+      "name": "get_schema"
+    },
+    {
+      "name": "get_edit_capabilities"
+    },
+    {
+      "name": "get_entity_schema"
+    },
+    {
+      "name": "get_project"
+    },
+    {
+      "name": "get_master_project_graph"
+    },
+    {
+      "name": "get_master_project_node"
+    },
+    {
+      "name": "list_master_project_node_entities"
+    },
+    {
+      "name": "list_tasks"
+    },
+    {
+      "name": "list_dependencies"
+    },
+    {
+      "name": "list_external_dependencies"
+    },
+    {
+      "name": "list_resources"
+    },
+    {
+      "name": "list_assignments"
+    },
+    {
+      "name": "list_calendars"
+    },
+    {
+      "name": "list_attributes"
+    },
+    {
+      "name": "touch_session"
+    },
+    {
+      "name": "create_edit_draft"
+    },
+    {
+      "name": "add_edit_operations"
+    },
+    {
+      "name": "replace_edit_operations"
+    },
+    {
+      "name": "preview_edit_draft"
+    },
+    {
+      "name": "validate_edit_draft"
+    },
+    {
+      "name": "commit_edit_draft"
+    },
+    {
+      "name": "commit_edit_draft_and_save"
+    },
+    {
+      "name": "close_session"
+    }
+  ],
   "runtimes": [
     {
       "type": "RemoteMCPServer",
       "spec": {
-        "url": "https://mcp.projectdata.ai/mcp/m365"
+        "url": "https://mcp.projectdata.ai/mcp/m365",
+        "mcp_tool_description": {
+          "file": "mcp-tools.json"
+        }
       },
       "run_for_functions": [
-        "*"
+        "open_project_plan_picker",
+        "list_project_plan_picker_containers",
+        "list_project_plan_picker_groups",
+        "open_project_plan_picker_group",
+        "list_project_plan_picker_children",
+        "select_project_plan_picker_file",
+        "create_session_from_onedrive",
+        "open_project_plan_download",
+        "save_project_plan",
+        "create_new_project_session",
+        "create_project_schedule",
+        "get_schema",
+        "get_edit_capabilities",
+        "get_entity_schema",
+        "get_project",
+        "get_master_project_graph",
+        "get_master_project_node",
+        "list_master_project_node_entities",
+        "list_tasks",
+        "list_dependencies",
+        "list_external_dependencies",
+        "list_resources",
+        "list_assignments",
+        "list_calendars",
+        "list_attributes",
+        "touch_session",
+        "create_edit_draft",
+        "add_edit_operations",
+        "replace_edit_operations",
+        "preview_edit_draft",
+        "validate_edit_draft",
+        "commit_edit_draft",
+        "commit_edit_draft_and_save",
+        "close_session"
       ],
       "auth": {
         "type": "OAuthPluginVault",

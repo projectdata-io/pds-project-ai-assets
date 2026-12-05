@@ -22,17 +22,40 @@ const commitContextCapabilities = ["OneDriveAndSharePoint", "TeamsMessages", "Em
 const readOnlyContextCapabilities = ["OneDriveAndSharePoint", "TeamsMessages", "Email"];
 const excluded = /Session\.ReadWrite|commit_edit_draft/i;
 const failures = [];
+const toolScopes = new Map(JSON.parse(readFileSync(join(rootPath, "schemas", "mcp-tools.json"), "utf8")).tools.map((tool) => [tool.name, tool.scope]));
+const toolDefinitions = new Map(JSON.parse(readFileSync(join(rootPath, "schemas", "mcp-tool-definitions.json"), "utf8")).tools.map((tool) => [tool.name, tool]));
 const appIds = new Set();
 const dcrVariables = new Set();
 const iconVariants = new Map([["color.png", new Set()], ["outline.png", new Set()]]);
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
-function validateDynamicDiscovery(plugin, label) {
-  if (plugin.runtimes?.length !== 1 || plugin.runtimes[0]?.type !== "RemoteMCPServer" ||
-      JSON.stringify(plugin.runtimes[0]?.run_for_functions) !== '["*"]' ||
-      !Array.isArray(plugin.functions) || plugin.functions.length !== 0 ||
-      plugin.runtimes[0]?.spec?.mcp_tool_description !== undefined) {
-    failures.push(`${label} must use wildcard dynamic discovery without static functions or tool definitions.`);
+function validatePinnedTools(plugin, appPackagePath, metadata, label) {
+  const runtime = plugin.runtimes?.[0];
+  const expectedNames = metadata.mcpTools;
+  const functionNames = plugin.functions?.map((func) => func.name);
+  const toolFile = runtime?.spec?.mcp_tool_description?.file;
+  if (plugin.runtimes?.length !== 1 || runtime?.type !== "RemoteMCPServer" ||
+      !Array.isArray(expectedNames) || expectedNames.length === 0 ||
+      JSON.stringify(functionNames) !== JSON.stringify(expectedNames) ||
+      JSON.stringify(runtime?.run_for_functions) !== JSON.stringify(expectedNames) ||
+      toolFile !== "mcp-tools.json") {
+    failures.push(`${label} must declare matching pinned functions and run_for_functions with a tool definition file.`);
+    return;
+  }
+  const toolPath = join(appPackagePath, toolFile);
+  if (!existsSync(toolPath)) {
+    failures.push(`${label} is missing ${toolFile}.`);
+    return;
+  }
+  const packageTools = JSON.parse(readFileSync(toolPath, "utf8")).tools;
+  const packageNames = packageTools?.map((tool) => tool.name);
+  if (JSON.stringify(packageNames) !== JSON.stringify(expectedNames)) {
+    failures.push(`${label} tool definitions do not match its pinned function list.`);
+  }
+  for (const tool of packageTools ?? []) {
+    if (!tool.description || !tool.inputSchema || JSON.stringify(tool) !== JSON.stringify(toolDefinitions.get(tool.name))) {
+      failures.push(`${label} has missing or stale MCP definition for ${tool.name}.`);
+    }
   }
 }
 
@@ -47,6 +70,10 @@ for (const [packageSlug, role] of expected) {
   }
   const metadata = JSON.parse(readFileSync(metadataPath, "utf8"));
   if (metadata.mcpEndpoint !== m365McpEndpoint) failures.push(`${packageSlug} must use the PDS M365 compatibility endpoint.`);
+  if (!Array.isArray(metadata.mcpTools) || metadata.mcpTools.length === 0 ||
+      metadata.mcpTools.includes("*") || new Set(metadata.mcpTools).size !== metadata.mcpTools.length) {
+    failures.push(`${packageSlug} must declare a unique, non-empty role-specific mcpTools allowlist.`);
+  }
   const access = metadata.access ?? "read-only";
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   if (manifest.developer?.name !== "WACG") failures.push(`${packageSlug} developer name must remain WACG.`);
@@ -82,11 +109,19 @@ for (const [packageSlug, role] of expected) {
   dcrVariables.add(metadata.dcrEnvironmentVariable);
   if (appIds.has(manifest.id) && manifest.id !== "${{TEAMS_APP_ID}}") failures.push(`${packageSlug} reuses a generated Teams app ID.`);
   appIds.add(manifest.id);
-  const requiredPackageFiles = ["declarativeAgent.json", "instruction.txt", "ai-plugin.json", "color.png", "outline.png"];
+  const requiredPackageFiles = ["declarativeAgent.json", "instruction.txt", "ai-plugin.json", "mcp-tools.json", "color.png", "outline.png"];
   for (const name of requiredPackageFiles) {
     if (!existsSync(join(appPackagePath, name))) failures.push(`${packageSlug} is missing ${name}.`);
   }
   if (readdirSync(appPackagePath).some((name) => /^workiq.*plugin\.json$/i.test(name))) failures.push(`${packageSlug} must not include Work IQ actions.`);
+  const plugin = JSON.parse(readFileSync(join(appPackagePath, "ai-plugin.json"), "utf8"));
+  const runtimeTools = plugin.runtimes?.[0]?.run_for_functions;
+  if (JSON.stringify(runtimeTools) !== JSON.stringify(metadata.mcpTools)) {
+    failures.push(`${packageSlug} MCP tool allowlist does not match source metadata.`);
+  }
+  if (access === "read-only" && runtimeTools?.some((tool) => toolScopes.get(tool) !== "Session.ReadOnly")) {
+    failures.push(`${packageSlug} read-only MCP allowlist must not include write-capable tools.`);
+  }
   const instructionPath = join(appPackagePath, "instruction.txt");
   const instruction = existsSync(instructionPath) ? readFileSync(instructionPath, "utf8") : "";
   if (existsSync(instructionPath)) {
@@ -181,7 +216,7 @@ for (const [packageSlug, role] of expected) {
     const plugin = JSON.parse(readFileSync(join(appPackagePath, "ai-plugin.json"), "utf8"));
     if (plugin.name_for_human !== expectedDisplayName) failures.push(`${packageSlug} PDS plugin display name must match its Teams app and declarative agent.`);
     if (plugin.runtimes?.[0]?.spec?.url !== m365McpEndpoint) failures.push(`${packageSlug} PDS plugin must use the M365 compatibility endpoint.`);
-    validateDynamicDiscovery(plugin, `${packageSlug} PDS plugin`);
+    validatePinnedTools(plugin, appPackagePath, metadata, `${packageSlug} PDS plugin`);
     if (plugin.runtimes?.[0]?.auth?.reference_id !== `\${{${metadata.dcrEnvironmentVariable}}}`) failures.push(`${packageSlug} does not use its own DCR binding.`);
     if (access === "commit") {
       if (role === "project-schedule-generator" && (!plugin.description_for_model?.includes("create_project_schedule") || !plugin.description_for_model.includes("Tool discovery is not execution") || !plugin.description_for_model.includes("For draft-only requests") || !plugin.description_for_model.includes("use create_new_project_session") || !plugin.description_for_model.includes("Do not use create_new_project_session for completed-file new-plan creation") || !plugin.description_for_model.includes("do not call it for draft-only requests, clarifications") || !plugin.description_for_model.includes("Only after a completed-file creation") || !plugin.description_for_model.includes("never call create_project_schedule again for the same approved request") || !plugin.description_for_model.includes("never pass expectedCounts") || !plugin.description_for_model.includes("budgetCost on tasks") || !plugin.description_for_model.includes("fixedCost only for genuine one-off expenses") || !plugin.description_for_model.includes("standardRate/overtimeRate/costPerUse values on resources") || !plugin.description_for_model.includes("proceed using the project default calendar and disclose the limitation"))) failures.push(`${packageSlug} must scope creation, budget and cost fields, and calendar fallback to the schedule workflow.`);
@@ -209,7 +244,7 @@ for (const [packageSlug, role] of expected) {
   for (const path of ["package.json", "README.md", ".gitignore", "scripts/generate-instructions.mjs", "scripts/validate-package.mjs"]) {
     if (!existsSync(join(packagePath, path))) failures.push(`${packageSlug} is missing ${path}.`);
   }
-  if (excluded.test(readFileSync(manifestPath, "utf8")) || excluded.test(readFileSync(metadataPath, "utf8"))) failures.push(`${packageSlug} references an excluded write-capable role or tool.`);
+  if (excluded.test(readFileSync(manifestPath, "utf8"))) failures.push(`${packageSlug} references an excluded write-capable role or tool.`);
 }
 for (const [name, variants] of iconVariants) {
   if (variants.size !== expected.size) failures.push(`All active M365 packages must have distinct ${name} artwork.`);
